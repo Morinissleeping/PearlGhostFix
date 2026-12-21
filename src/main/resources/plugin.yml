@@ -1,0 +1,5 @@
+name: PearlGhostFix
+version: '${project.version}'
+main: dev.pearlghostfix.PearlGhostFix
+api-version: '1.21.11'
+description: Fixes MC-306936 (destroyed ender pearls respawning from player data).

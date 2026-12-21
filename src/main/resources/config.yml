@@ -1,0 +1,7 @@
+# How long a destroyed pearl that came from an earlier run stays on the list.
+# A stale copy can sit in an offline player's data or an unloaded chunk until
+# then. Each entry is about 50 bytes on disk.
+retention-days: 365
+
+# Log every ghost pearl that gets blocked.
+log-blocked: true
