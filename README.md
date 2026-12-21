@@ -30,3 +30,7 @@
 ```bash
 mvn package
 ```
+
+## 许可证
+
+[WTFPL](LICENSE)：想干嘛就干嘛。按现状提供，不附带任何担保。
