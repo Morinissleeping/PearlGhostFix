@@ -3,6 +3,7 @@ package dev.pearlghostfix;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
@@ -30,6 +31,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class PearlGhostFix extends JavaPlugin implements Listener {
     private static final long HOUR_IN_TICKS = 20L * 60 * 60;
+    private static final String LIST_FILE = "destroyed-pearls.txt";
+    private static final String MARKER_FILE = "running";
 
     private DestroyedPearls destroyed;
     /** Live pearls that were read from disk rather than thrown since the plugin was enabled. */
@@ -43,11 +46,14 @@ public final class PearlGhostFix extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         logBlocked = getConfig().getBoolean("log-blocked", true);
-        Path folder = getDataFolder().toPath();
-        runningMarker = folder.resolve("running");
-        destroyed = new DestroyedPearls(folder.resolve("destroyed-pearls.txt"),
-            Duration.ofDays(Math.max(1, getConfig().getInt("retention-days", 365))));
+        Path folder = worldRoot().resolve("pearlghostfix");
+        runningMarker = folder.resolve(MARKER_FILE);
+        destroyed = new DestroyedPearls(folder.resolve(LIST_FILE),
+            Duration.ofDays(Math.max(1, getConfig().getInt("retention-days", 365))),
+            e -> getLogger().log(Level.WARNING, "Cannot force the destroyed pearl list to disk", e));
         try {
+            Files.createDirectories(folder);
+            moveFromPluginFolder(folder);
             boolean afterCrash = Files.exists(runningMarker);
             destroyed.open(afterCrash);
             if (!afterCrash) {
@@ -77,6 +83,25 @@ public final class PearlGhostFix extends JavaPlugin implements Listener {
             }
         } catch (IOException e) {
             getLogger().log(Level.WARNING, "Cannot close the destroyed pearl list", e);
+        }
+    }
+
+    /**
+     * The main world's top folder, which also holds the player data. The list lives there so that
+     * restoring a world backup also restores the list that belongs to it. World#getWorldFolder is
+     * no use here: since 26.x it can point at the overworld's own subfolder.
+     */
+    private static Path worldRoot() {
+        return Bukkit.getWorldContainer().toPath().resolve(Bukkit.getWorlds().getFirst().getName());
+    }
+
+    /** Version 1.0.0 kept its files in the plugin folder. */
+    private void moveFromPluginFolder(Path folder) throws IOException {
+        for (String name : new String[] {LIST_FILE, MARKER_FILE}) {
+            Path old = getDataFolder().toPath().resolve(name);
+            if (Files.exists(old)) {
+                Files.move(old, folder.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+            }
         }
     }
 
